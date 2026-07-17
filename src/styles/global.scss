@@ -1,0 +1,25 @@
+@use 'variables/_index.scss' as *;
+@use 'mixins/_index.scss' as *;
+@import '_workflow';
+
+html, body {
+  font-family: $font-family-base;
+  font-size: $font-size-base;
+  line-height: $line-height-base;
+  color: var(--color-text-primary);
+  background-color: var(--color-bg-base);
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  overflow: hidden;
+}
+
+#app {
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+}
+
+body {
+  @include custom-scrollbar;
+}

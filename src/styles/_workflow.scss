@@ -1,0 +1,39 @@
+// ═══════════════════════════════════════════════
+// Workflow 模块语义 CSS 变量
+// 映射到项目全局设计系统，支持暗色模式切换
+// ═══════════════════════════════════════════════
+
+:root,
+[data-theme='light'] {
+  --wf-bg: var(--color-bg-base, #f8fafc);
+  --wf-node-bg: var(--color-bg-elevated, #ffffff);
+  --wf-node-border: var(--color-border, #e5e7eb);
+  --wf-node-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+  --wf-handle-color: var(--color-primary, #6366f1);
+  --wf-edge-color: #94a3b8;
+  --wf-toolbar-bg: var(--color-bg-secondary, #f1f5f9);
+  --wf-text-primary: var(--color-text-primary, #1e293b);
+  --wf-text-secondary: var(--color-text-secondary, #64748b);
+}
+
+[data-theme='dark'] {
+  --wf-bg: var(--color-bg-base, #0F172A);
+  --wf-node-bg: var(--color-bg-elevated, #1E293B);
+  --wf-node-border: var(--color-border, #334155);
+  --wf-node-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+  --wf-edge-color: #64748b;
+  --wf-toolbar-bg: var(--color-bg-secondary, #1E293B);
+  --wf-text-primary: var(--color-text-primary, #F1F5F9);
+  --wf-text-secondary: var(--color-text-secondary, #94A3B8);
+}
+
+// 节点类型色板（与主题无关，始终一致）
+:root {
+  --wf-node-agent: #6366F1;
+  --wf-node-knowledge: #10B981;
+  --wf-node-tool: #F59E0B;
+  --wf-node-condition: #EF4444;
+  --wf-node-input: #8B5CF6;
+  --wf-node-output: #06B6D4;
+  --wf-node-default: #94A3B8;
+}

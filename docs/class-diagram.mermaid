@@ -1,0 +1,191 @@
+%% AIagrnt 增量功能 — 类图
+%% 架构师：高见远 (Gao)
+
+classDiagram
+    direction TB
+
+    %% ===== 基础设施层 =====
+    class EncryptionService {
+        -isSafeStorageAvailable: boolean
+        +isAvailable() boolean
+        +encrypt(plaintext: string) string
+        +decrypt(ciphertext: string) string
+        +detectPlaintext(value: string) boolean
+        +migratePlaintextKeys() void
+    }
+
+    class ModelService {
+        -db: Database
+        -encryptionService: EncryptionService
+        +list() AIModelConfigRow[]
+        +detail(id: string) AIModelConfigRow
+        +create(data: CreateModelInput) AIModelConfigRow
+        +update(id: string, data: UpdateModelInput) AIModelConfigRow
+        +remove(id: string) void
+        +setDefault(id: string) AIModelConfigRow[]
+        +getDefault() AIModelConfigRow
+        +getDecryptedApiKey(id: string) string
+        -encryptApiKey(plaintext: string) string
+        -decryptApiKey(ciphertext: string) string
+    }
+
+    class ModelDownloader {
+        +MODEL_NAME: string = "Xenova/all-MiniLM-L6-v2"
+        +MODEL_DIM: number = 384
+        +ensureModelDownloaded() Promise~string~
+        +getCacheDir() string
+        +getDownloadProgress() number
+    }
+
+    %% ===== Embedding 层 =====
+    class EmbeddingService {
+        -worker: Worker | null
+        -isInitialized: boolean
+        -initPromise: Promise~void~ | null
+        -pendingRequests: Map~string, {resolve, reject}~
+        +ensureInitialized() Promise~void~
+        +embed(text: string) Promise~number[]~
+        +embedBatch(texts: string[]) Promise~number[][]~
+        +terminate() void
+        -handleWorkerMessage(msg: WorkerResponse) void
+        -generateRequestId() string
+    }
+
+    class EmbeddingWorker {
+        -pipeline: Pipeline | null
+        -isModelLoaded: boolean
+        +onMessage(req: WorkerRequest) void
+        -loadModel() Promise~void~
+        -embed(text: string) Promise~number[]~
+        -embedBatch(texts: string[]) Promise~number[][]~
+        -sendResult(id: string, data: any) void
+        -sendError(id: string, error: string) void
+    }
+
+    %% ===== 向量检索层 =====
+    class VectorSearchService {
+        -db: Database
+        -embeddingService: EmbeddingService
+        +searchByVector(vector: number[], kbIds: string[], topK: number) ChunkResult[]
+        +searchByKeyword(query: string, kbIds: string[], topK: number) ChunkResult[]
+        +hybridSearch(query: string, vector: number[], kbIds: string[], topK: number, vectorWeight: number, keywordWeight: number) VectorSearchResult[]
+        +storeEmbeddings(chunkId: string, kbId: string, vector: number[]) void
+        +deleteByDocument(documentId: string) void
+        +deleteByKnowledgeBase(kbId: string) void
+        -normalizeScore(score: number, min: number, max: number) number
+        -serializeVector(vector: number[]) Blob
+    }
+
+    %% ===== 业务服务层 =====
+    class KnowledgeService {
+        -db: Database
+        -vectorSearchService: VectorSearchService
+        +CHUNK_SIZE: number = 512
+        +CHUNK_OVERLAP: number = 64
+        +list(query: KnowledgeQuery) PaginatedResult
+        +detail(id: string) KnowledgeBase
+        +create(data) KnowledgeBase
+        +update(id, data) KnowledgeBase
+        +remove(id: string) void
+        +uploadDocument(file: File, kbId: string) KnowledgeDocument
+        +chunkDocument(content: string, chunkSize: int, overlap: int) string[]
+        +embedDocument(documentId: string) Promise~{chunkCount, embeddingCount}~
+        +removeDocument(id: string) void
+        +search(query: string) Document[]
+        +vectorSearch(request: HybridSearchRequest) Promise~VectorSearchResult[]~
+        +rebuildEmbeddings(kbId: string) Promise~void~
+    }
+
+    class AgentService {
+        -db: Database
+        +ALLOWED_FIELDS: string[] = ['name','description','avatar','model','system_prompt','temperature','max_tokens','knowledge_base_ids','tools','is_active','config']
+        +list() Agent[]
+        +detail(id: string) Agent
+        +create(data) Agent
+        +update(id, data) Agent
+        +remove(id: string) void
+    }
+
+    class ChatService {
+        -db: Database
+        +sessions(query) PaginatedResult
+        +messages(sessionId: string) ChatMessage[]
+        +createSession(id?, agentId?, title?) ChatSession
+        +deleteSession(id: string) void
+        +renameSession(id, title) void
+        +togglePin(id: string) void
+        +saveMessage(data: SaveMessageInput) void
+        +saveSessionMessages(sessionId, messages[]) void
+        +searchMessages(request: ChatSearchRequest) ChatSearchResult[]
+    }
+
+    class ChatSearchService {
+        -db: Database
+        +search(keyword: string, sessionId?, limit?) ChatSearchResult[]
+        +highlight(content: string, keyword: string) string
+        -buildSnippet(content: string, keyword: string, contextChars: number) string
+    }
+
+    class BackupService {
+        -db: Database
+        +exportData() Promise~{success, path?}~
+        +importData() Promise~{success}~
+        -walCheckpoint() void
+        -closeDatabase() void
+        -reopenDatabase() void
+    }
+
+    %% ===== Renderer 层 =====
+    class AIService {
+        -apiKeyCache: Map~string, {key: string, ts: number}~
+        -CACHE_TTL: number = 300000
+        +getApiKey(modelId: string) Promise~string~
+        +clearApiKeyCache() void
+        +buildMessagesWithRAG(agent: Agent, history: ChatMessage[], ragResults: VectorSearchResult[], userContent: string) Message[]
+        +buildVisionContent(text: string, attachments: ChatAttachment[]) ContentPart[]
+        +streamGenerate(config: StreamConfig) AsyncGenerator~StreamChunk~
+        -parseSSEStream(response: Response) AsyncGenerator~SSEChunk~
+    }
+
+    class UseChatStream {
+        -isStreaming: Ref~boolean~
+        -streamContent: Ref~string~
+        -streamThinking: Ref~string~
+        -abortController: AbortController | null
+        -aiService: AIService
+        -chatStore: ChatStore
+        +streamGenerate(sessionId: string, content: string, options: StreamOptions) Promise~void~
+        +stop() void
+        +regenerate(sessionId: string, aiMessageId: string) Promise~void~
+        -createUserMessage(sessionId: string, content: string, attachments?: ChatAttachment[]) ChatMessage
+        -createAIMessage(sessionId: string, modelName: string) ChatMessage
+        -persistMessages(sessionId: string, messages: ChatMessage[]) Promise~void~
+    }
+
+    class UseOnboarding {
+        -currentStep: Ref~number~
+        -needsOnboarding: Ref~boolean~
+        -totalSteps: number = 3
+        +checkOnboarding() Promise~void~
+        +nextStep() void
+        +prevStep() void
+        +completeOnboarding() Promise~void~
+        +skipOnboarding() Promise~void~
+        -createDefaultAgent() Promise~void~
+    }
+
+    %% ===== 关系 =====
+    EncryptionService ..> ModelService : provides encrypt/decrypt
+    ModelService --> EncryptionService : uses for api_key field
+    ModelDownloader ..> EmbeddingService : provides model path
+    EmbeddingService --> EmbeddingWorker : manages via postMessage
+    EmbeddingWorker ..> Transformers : uses pipeline API
+    VectorSearchService --> EmbeddingService : embeds query text
+    KnowledgeService --> VectorSearchService : delegates vector search
+    KnowledgeService ..> EmbeddingService : embeds document chunks
+    UseChatStream --> AIService : calls streamGenerate
+    AIService ..> ModelService : getDecryptedApiKey via IPC
+    UseOnboarding ..> ModelService : creates default model
+    UseOnboarding ..> AgentService : creates default agent
+    ChatService --> ChatSearchService : delegates message search
+    BackupService ..> Database : manages lifecycle

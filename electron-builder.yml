@@ -1,0 +1,43 @@
+appId: com.ai-platform.desktop
+productName: AI智能平台
+directories:
+  output: release
+  buildResources: build
+
+asarUnpack:
+  - node_modules/better-sqlite3/**
+  - node_modules/sqlite-vec/**
+  - node_modules/@huggingface/transformers/**
+
+extraResources:
+  - from: node_modules/sqlite-vec/
+    to: sqlite-vec/
+    filter: ["**/*.dylib", "**/*.so", "**/*.dll"]
+
+files:
+  - dist/**/*
+  - dist-electron/**/*
+
+mac:
+  target:
+    - dmg
+    - zip
+  artifactName: ${productName}-${version}-mac.${ext}
+
+win:
+  target:
+    - nsis
+  artifactName: ${productName}-${version}-win.${ext}
+
+nsis:
+  oneClick: false
+  allowToChangeInstallationDirectory: true
+
+linux:
+  target:
+    - AppImage
+  artifactName: ${productName}-${version}-linux.${ext}
+
+publish:
+  provider: generic
+  url: https://your-update-server.com/releases

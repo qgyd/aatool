@@ -1,0 +1,63 @@
+@use 'variables/_index.scss' as *;
+
+:root {
+  --el-color-primary:        #{$color-primary};
+  --el-color-primary-light-3: #{$color-primary-light};
+  --el-color-primary-dark-2:  #{$color-primary-dark};
+
+  --el-color-success: #{$color-success};
+  --el-color-warning: #{$color-warning};
+  --el-color-danger:  #{$color-danger};
+  --el-color-info:    #{$color-info};
+
+  --el-border-radius-base: 8px;
+  --el-border-radius-small: 4px;
+
+  --el-font-family: 'Inter', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+
+  --el-dialog-border-radius: 12px;
+  --el-dialog-padding-primary: 24px;
+
+  --el-menu-bg-color: transparent;
+  --el-menu-hover-bg-color: var(--color-surface-hover);
+}
+
+// ═══ Element Plus 暗色模式覆盖 ═══
+[data-theme='dark'] {
+  --el-bg-color: var(--color-bg-base);
+  --el-bg-color-overlay: var(--color-bg-elevated);
+  --el-bg-color-page: var(--color-bg-base);
+  --el-text-color-primary: var(--color-text-primary);
+  --el-text-color-regular: var(--color-text-secondary);
+  --el-text-color-secondary: var(--color-text-tertiary);
+  --el-text-color-placeholder: var(--color-text-tertiary);
+  --el-border-color: var(--color-border);
+  --el-border-color-light: var(--color-border-light);
+  --el-border-color-lighter: var(--color-border-light);
+  --el-fill-color: var(--color-bg-tertiary);
+  --el-fill-color-light: var(--color-bg-secondary);
+  --el-fill-color-blank: var(--color-bg-base);
+  --el-color-white: var(--color-bg-base);
+  --el-color-black: var(--color-text-primary);
+
+  // Button 暗色
+  --el-button-bg-color: var(--color-bg-tertiary);
+  --el-button-border-color: var(--color-border);
+  --el-button-hover-bg-color: var(--color-surface-hover);
+  --el-button-hover-border-color: var(--color-border);
+
+  // Switch 暗色
+  --el-switch-off-color: var(--color-bg-tertiary);
+
+  // Input 暗色
+  --el-input-bg-color: var(--color-bg-tertiary);
+  --el-input-border-color: var(--color-border);
+  --el-input-hover-border-color: var(--color-text-tertiary);
+
+  // Dialog 暗色
+  --el-dialog-bg-color: var(--color-bg-elevated);
+
+  // Dropdown 暗色
+  --el-dropdown-menuItem-hover-fill: var(--color-surface-hover);
+  --el-dropdown-menuItem-hover-color: var(--color-text-primary);
+}

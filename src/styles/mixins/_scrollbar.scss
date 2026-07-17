@@ -1,0 +1,9 @@
+@mixin custom-scrollbar($width: 6px, $track: transparent, $thumb: #cbd5e1) {
+  &::-webkit-scrollbar { width: $width; height: $width; }
+  &::-webkit-scrollbar-track { background: $track; }
+  &::-webkit-scrollbar-thumb {
+    background: $thumb;
+    border-radius: 3px;
+    &:hover { filter: brightness(0.85); }
+  }
+}

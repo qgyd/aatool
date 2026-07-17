@@ -1,0 +1,28 @@
+:root,
+[data-theme='light'] {
+  --color-bg-base:        #FFFFFF;
+  --color-bg-secondary:   #F8FAFC;
+  --color-bg-tertiary:    #F1F5F9;
+  --color-bg-elevated:    #FFFFFF;
+
+  --color-text-primary:   #0F172A;
+  --color-text-secondary: #475569;
+  --color-text-tertiary:  #94A3B8;
+  --color-text-inverse:   #FFFFFF;
+
+  --color-border:         #E2E8F0;
+  --color-border-light:   #F1F5F9;
+
+  --color-surface-hover:  #F1F5F9;
+  --color-surface-active: #E2E8F0;
+
+  --shadow-sm:   0 1px 2px 0 rgba(0, 0, 0, 0.05);
+  --shadow-base: 0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px -1px rgba(0, 0, 0, 0.1);
+  --shadow-md:   0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.1);
+  --shadow-lg:   0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -4px rgba(0, 0, 0, 0.1);
+
+  --sidebar-bg:  #F8FAFC;
+  --header-bg:   rgba(255, 255, 255, 0.8);
+
+  color-scheme: light;
+}

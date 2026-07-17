@@ -1,0 +1,25 @@
+{
+  "task_id": "20260715-080932-1-26-begin-1-26-qwen3-7-max-ai-ai-1-ai-rag-embedding-sql-2",
+  "goal": "[已粘贴文本 #1 · 26 行]\n\n--- Begin [已粘贴文本 #1 · 26 行] ---\nQwen3.7-Max\n既然定位为个人自用工具且暂不考虑凭证安全，那么之前关于企业级安全、多租户隔离、代码签名等建议可以全部搁置。\n针对“个人自用 AI 助手”这一场景，核心痛点从“安全合规”转移到了 “本地体验流畅度”、“AI 能力实用性”和“个人数据管理”。以下是重新梳理后最需要补充的内容：\n1. 🧠 AI 核心能力的落地（决定工具是否好用）\nRAG 管线具体实现：文档定义了知识库表结构，但缺失最关键的文档解析→分块→Embedding→向量检索链路。SQLite 仅能存元数据，需明确向量存储方案（推荐 sqlite-vss 或轻量级 LanceDB），否则知识库功能无法真正工作。\n流式响应容错与中断：useStreaming 当前仅处理正常 chunk 累积。个人使用时网络波动频繁，需补充：SSE 格式异常解析、Token 超限截断提示、用户主动中断生成（AbortController）及中断后的状态恢复。\n上下文窗口管理策略：未定义对话历史超长时的处理逻辑。需补充滑动窗口 / 关键消息摘要 / Token 计数预警机制，避免单次请求费用失控或模型报错。\n模型适配抽象层：不同厂商（OpenAI / Claude / Ollama）的请求格式、流式协议差异大。建议在 Service 层增加 Provider 适配器模式，方便后续无缝切换模型。\n2. 💾 个人数据的可靠性（防止心血丢失）\n数据库自动备份：SQLite 单文件损坏即全量丢失。建议启动时自动执行 WAL checkpoint + 每日首次启动时复制一份带时间戳的备份到指定目录，成本极低但对个人用户至关重要。\n日志持久化与脱敏：仅有 logger.ts 占位不够。需将主进程/渲染进程日志写入本地文件，并自动脱敏 API Key、对话内容等敏感信息，方便排查问题时快速定位。\n迁移回滚机制：当前迁移只增不改。个人工具迭代频繁，版本回退或迁移失败时若无 down.sql 回滚能力，可能导致应用直接无法启动。\n3. 🎯 桌面端专属体验（区别于 Web 版的核心价值）\n全局快捷键 \u0026 系统托盘：作为个人助手，应支持 Cmd/Ctrl+Shift+A 等全局唤起、托盘常驻、最小化到托盘而非退出，这是桌面工具的基础体验。\n离线/弱网可用范围：明确哪些功能纯本地可用（查看历史、搜索知识库、本地模型对话），哪些依赖在线 API，并在界面上清晰标识状态，避免无网时白屏或误操作。\n首次使用引导：新用户首次打开时需有轻量 Onboarding：配置 API Key → 创建首个知识库 → 发送示例消息，降低上手门槛。\n长列表性能优化：对话消息列表、知识库文件列表在数据量增长后必然卡顿，需提前规划虚拟滚动方案；大文件解析必须放入 Worker 线程，避免阻塞 UI。\n4. 🧪 开发效率与类型安全（减少个人维护成本）\nIPC 类型自动生成：手动维护 IPCChannelMap 极易出错且耗时。强烈建议引入 electron-trpc 或类似工具，实现主进程↔渲染进程类型自动同步，一次定义两端生效。\n基础测试覆盖：无需追求高覆盖率，但至少保证：主进程 Service 层单元测试（better-sqlite3 内存模式）+ 关键 Hooks 单元测试，避免每次改动都手动回归核心流程。\n✅ 个人自用场景优先级排序\nRAG 向量检索技术方案（没有这个知识库就是空壳）\n流式响应中断 + 上下文管理（直接影响日常对话体验）\n数据库自动备份 + 日志持久化（防止个人数据丢失）\n全局快捷键 + 托盘常驻（桌面助手基本素养）\nIPC 类型自动生成（长期维护省力）\n--- End [已粘贴文本 #1 · 26 行] ---",
+  "scope": null,
+  "non_goals": null,
+  "allowed_operations": {
+    "write": true,
+    "network": false,
+    "publish": false
+  },
+  "success_criteria": [
+    {
+      "id": "objective_evidence",
+      "description": "The goal outcome is supported by direct evidence, such as inspected code, reproduced behavior, source material, or concrete findings.",
+      "required": true,
+      "evidence_ids": null
+    },
+    {
+      "id": "verification",
+      "description": "The result has relevant verification evidence, such as tests, commands, benchmarks, manual checks, or a documented reason why verification is not applicable.",
+      "required": true,
+      "evidence_ids": null
+    }
+  ]
+}

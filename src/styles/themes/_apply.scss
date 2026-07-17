@@ -1,0 +1,10 @@
+@mixin themed-bg {
+  background-color: var(--color-bg-base);
+  color: var(--color-text-primary);
+}
+@mixin themed-surface {
+  background-color: var(--color-bg-secondary);
+}
+@mixin themed-border {
+  border-color: var(--color-border);
+}

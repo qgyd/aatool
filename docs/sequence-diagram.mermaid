@@ -1,0 +1,182 @@
+%% AIagrnt 增量功能 — 序列图
+%% 架构师：高见远 (Gao)
+
+%% ===== 4.1 文档上传 + Embedding 生成 =====
+sequenceDiagram
+    participant U as User
+    participant R as Renderer (KnowledgeUpload)
+    participant KI as knowledge.ipc
+    participant KS as KnowledgeService
+    participant ES as EmbeddingService
+    participant EW as EmbeddingWorker
+    participant VSS as VectorSearchService
+    participant DB as SQLite
+
+    U->>R: 选择文件上传
+    R->>KI: invoke('knowledge:upload-document', {file, kbId})
+    KI->>KS: uploadDocument(file, kbId)
+    KS->>DB: INSERT knowledge_documents (status='processing')
+    KS->>KS: chunkDocument(content, 512, 64)
+    KS->>DB: INSERT document_chunks (batch)
+    KS->>ES: embedBatch(chunkTexts[])
+    ES->>EW: postMessage({type:'embedBatch', texts})
+    EW->>EW: pipeline('feature-extraction', texts)
+    EW-->>ES: postMessage({type:'result', vectors[][]})
+    ES-->>KS: vectors: number[][]
+    KS->>VSS: storeEmbeddings(chunkIds, kbId, vectors)
+    VSS->>DB: INSERT INTO document_embeddings (vec0)
+    KS->>DB: UPDATE knowledge_documents SET status='completed', chunk_count=N
+    KS-->>KI: {chunkCount, embeddingCount}
+    KI-->>R: result
+    R-->>U: 上传完成
+
+%% ===== 4.2 对话发送 + RAG 检索 + 流式响应 =====
+sequenceDiagram
+    participant U as User
+    participant CP as ChatPage.vue
+    participant UCS as useChatStream
+    participant AS as AIService (renderer)
+    participant KI as knowledge.ipc
+    participant MI as model.ipc
+    participant KS as KnowledgeService
+    participant VSS as VectorSearchService
+    participant ES as EmbeddingService
+    participant DB as SQLite
+    participant LLM as LLM API (SSE)
+
+    U->>CP: 输入消息 + (可选)图片, 点击发送
+    CP->>UCS: streamGenerate(sessionId, content, {attachments, agent})
+
+    UCS->>KI: invoke('knowledge:vector-search', {query, kbIds, topK:5})
+    KI->>KS: vectorSearch(request)
+    KS->>ES: embed(query)
+    ES->>ES: (worker thread 推理)
+    ES-->>KS: queryVector number[384]
+    KS->>VSS: hybridSearch(query, queryVector, kbIds, topK)
+    VSS->>DB: SELECT FROM document_embeddings WHERE embedding MATCH ? AND k=5
+    VSS->>DB: SELECT FROM document_chunks WHERE content LIKE ?
+    VSS-->>KS: results VectorSearchResult[]
+    KS-->>KI: results
+    KI-->>UCS: ragResults VectorSearchResult[]
+
+    UCS->>MI: invoke('model:get-api-key', modelId)
+    MI->>DB: SELECT api_key FROM ai_model_configs WHERE id=?
+    MI->>MI: encryptionService.decrypt(api_key)
+    MI-->>UCS: apiKey (plaintext, in-memory)
+
+    UCS->>AS: streamGenerate({model, apiKey, messages, ragResults, attachments})
+    AS->>AS: buildMessagesWithRAG(agent, history, ragResults, content)
+    AS->>AS: buildVisionContent(content, attachments) [if images]
+    AS->>LLM: POST /chat/completions (stream=true, SSE)
+
+    loop SSE chunks
+        LLM-->>AS: data: {delta: {content, reasoning_content}}
+        AS-->>UCS: yield {type:'content'|'thinking', text}
+        UCS-->>CP: update aiMsg.content / thinkingContent
+        CP-->>U: 实时渲染流式内容
+    end
+
+    LLM-->>AS: data: [DONE]
+    UCS->>DB: saveMessage(user) + saveMessage(assistant, metadata.references=ragResults)
+    UCS-->>CP: done
+
+%% ===== 4.3 API Key 加密迁移流程 =====
+sequenceDiagram
+    participant M as Main Process
+    participant ES as EncryptionService
+    participant MS as ModelService
+    participant DB as SQLite
+
+    M->>ES: migratePlaintextKeys() (app ready)
+    ES->>ES: isAvailable() safeStorage.isEncryptionAvailable()
+    alt safeStorage 可用
+        ES->>DB: SELECT id, api_key FROM ai_model_configs
+        loop 每条记录
+            ES->>ES: detectPlaintext(key) 判断是否已加密
+            alt 明文
+                ES->>ES: safeStorage.encryptString(key)
+                ES->>DB: UPDATE ai_model_configs SET api_key=? WHERE id=?
+                Note over ES: 加密后字符串含不可打印字符
+            end
+        end
+    else safeStorage 不可用
+        ES->>ES: fallback base64 编码 + console.warn
+    end
+
+%% ===== 4.4 数据备份/恢复 =====
+sequenceDiagram
+    participant R as Renderer
+    participant AI as app.ipc
+    participant BS as BackupService
+    participant DB as SQLite
+    participant DG as Electron Dialog
+
+    Note over R,DB: === 导出 ===
+    R->>AI: invoke('app:export-data')
+    AI->>BS: exportData()
+    BS->>DG: showSaveDialog({defaultPath: 'aiagrnt-backup.db'})
+    DG-->>BS: filePath
+    BS->>DB: PRAGMA wal_checkpoint(TRUNCATE)
+    BS->>BS: fs.copyFileSync(dbPath, filePath)
+    BS-->>AI: {success: true, path}
+    AI-->>R: 导出成功提示
+
+    Note over R,DB: === 导入 ===
+    R->>AI: invoke('app:import-data')
+    AI->>BS: importData()
+    BS->>DG: showOpenDialog({filters: [{name:'DB', extensions:['db']}]})
+    DG-->>BS: filePath
+    BS->>BS: db.close() 关闭当前连接
+    BS->>BS: fs.copyFileSync(filePath, dbPath)
+    BS->>BS: initDatabase() 重新打开
+    BS->>BS: runMigrations() 确保 schema 最新
+    BS-->>AI: {success: true}
+    AI-->>R: 导入成功 即将重启
+    R->>R: app.relaunch()
+
+%% ===== 4.5 Onboarding 检测流程 =====
+sequenceDiagram
+    participant M as Main Process (main.ts)
+    participant UO as useOnboarding
+    participant DB as SQLite
+    participant R as Router
+
+    M->>DB: SELECT COUNT(*) FROM ai_model_configs
+    M->>DB: SELECT COUNT(*) FROM agents
+    alt 两者都为空
+        M-->>UO: needsOnboarding = true
+        UO->>R: redirect('/onboarding')
+        Note over UO: 用户配置模型 → 创建智能体 → 引导完成
+        UO->>DB: INSERT default agent "AI助手"
+        UO->>R: redirect('/chat')
+    else 已有配置
+        M-->>UO: needsOnboarding = false
+        UO->>R: continue normal route
+    end
+
+%% ===== 4.6 Embedding Worker 通信流程 =====
+sequenceDiagram
+    participant ES as EmbeddingService
+    participant EW as EmbeddingWorker
+    participant TR as Transformers.js
+
+    ES->>EW: spawn worker (lazy, first call)
+    ES->>EW: postMessage({type:'init', id:'init-1'})
+    EW->>TR: pipeline('feature-extraction', 'Xenova/all-MiniLM-L6-v2')
+    TR-->>EW: model loaded
+    EW-->>ES: postMessage({type:'ready', id:'init-1'})
+
+    Note over ES: 后续 embed 调用
+    ES->>EW: postMessage({type:'embed', id:'req-1', text:'hello'})
+    EW->>TR: extractor(text, {pooling:'mean', normalize:true})
+    TR-->>EW: Float32Array(384)
+    EW-->>ES: postMessage({type:'result', id:'req-1', vector:number[384]})
+
+    Note over ES: 批量调用
+    ES->>EW: postMessage({type:'embedBatch', id:'req-2', texts:['a','b','c']})
+    EW->>TR: extractor(texts, {pooling:'mean', normalize:true})
+    TR-->>EW: Float32Array(3, 384)
+    EW-->>ES: postMessage({type:'result', id:'req-2', vectors:number[][]})
+
+    Note over ES: 应用退出时
+    ES->>EW: terminate()

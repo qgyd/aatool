@@ -1,0 +1,28 @@
+// 色板（亮色模式 Sass 变量）
+// ⚠️ Sass 变量仅编译时使用；运行时主题切换用 CSS 变量
+
+$color-primary:        #6366F1;
+$color-primary-light:  #818CF8;
+$color-primary-dark:   #4F46E5;
+
+$color-success: #22C55E;
+$color-warning: #F59E0B;
+$color-danger:  #EF4444;
+$color-info:    #3B82F6;
+
+// 中性色（亮色模式）
+$color-bg-base:        #FFFFFF;
+$color-bg-secondary:   #F8FAFC;
+$color-bg-tertiary:    #F1F5F9;
+$color-text-primary:   #0F172A;
+$color-text-secondary: #475569;
+$color-text-disabled:  #94A3B8;
+$color-border:         #E2E8F0;
+
+// 暗色模式
+$dark-bg-base:         #0F172A;
+$dark-bg-secondary:    #1E293B;
+$dark-bg-tertiary:     #334155;
+$dark-text-primary:    #F1F5F9;
+$dark-text-secondary:  #94A3B8;
+$dark-border:          #334155;
